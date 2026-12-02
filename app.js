@@ -85,16 +85,16 @@ function parseManuscript(s){
   const levels='篇章节目', parents=[], pages=[], seen=new Set();
   let p;
   for(const line of s.replace(/\r/g,'').split('\n')){
-    const h=/^【(篇|章|节|目)】(.*?)(?:\s*<!-- id:([a-z0-9-]+) -->)?\s*$/.exec(line);
+    const h=/^【(篇|章|节|目|层[1-9]\d*)】(.*?)(?:\s*<!-- id:([a-z0-9-]+) -->)?\s*$/.exec(line);
     if(h){
-      const depth=levels.indexOf(h[1]), id=h[3]||(pages.length?'entry-'+(pages.length+1):'home');
-      if(!h[2].trim()||seen.has(id)||(depth&&!parents[depth-1]))throw Error('请检查书稿标题：'+h[2]);
+      const depth=h[1].startsWith('层')?Number(h[1].slice(1))-1:levels.indexOf(h[1]), id=h[3]||(pages.length?'entry-'+(pages.length+1):'home');
+      if(!h[2].trim()||seen.has(id)||depth>parents.length||(depth&&!parents[depth-1]))throw Error('请检查书稿标题：'+h[2]);
       seen.add(id);p={id,title:h[2].trim(),parent:depth?parents[depth-1]:null,body:'',images:{},publish:true};
       parents[depth]=id;parents.length=depth+1;pages.push(p);
     }else if(p){
-      const m=/^!\[(.*?)\]\((images\/[\w.-]+\.(?:webp|png|jpe?g|gif))\)\s*$/i.exec(line.trim());
+      const m=/^!\[(.*?)\]\((images\/[\w.-]+\.(?:webp|png|jpe?g|gif)|data:image\/(?:png|jpeg|webp|gif);base64,[a-z0-9+/=]+)\)\s*$/i.exec(line.trim());
       if(m){const id='pic-'+Object.keys(p.images).length;p.images[id]=m[2];p.body+='!['+m[1]+']('+id+')\n';}
-      else p.body+=line+'\n';
+      else p.body+=(/^\\+【(?:篇|章|节|目|层\d+)】/.test(line)?line.slice(1):line)+'\n';
     }
   }
   if(pages[0]?.id!=='home')throw Error('书稿缺少首页。');
